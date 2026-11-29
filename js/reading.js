@@ -1,13 +1,17 @@
 import { CHARACTER_STATES, SCRIPTS } from "./characters.js";
-import { isCorrectReading } from "./romaji.js";
+import { isCorrectReading, normalizeRomaji } from "./romaji.js";
 import { createScheduler } from "./scheduler.js";
 import { strings } from "./strings.js";
-import { filterWords, getLearningCount, loadScriptWords } from "./words.js";
+import { filterWords, getLearningCount, loadPracticeItems } from "./words.js";
+
+export { toKanjiItem } from "./words.js";
 
 export const READ_SOURCES = Object.freeze({
   hiragana: Object.freeze({ id: "hiragana", name: "Hiragana", scripts: ["hiragana"] }),
   katakana: Object.freeze({ id: "katakana", name: "Katakana", scripts: ["katakana"] }),
-  both: Object.freeze({ id: "both", name: "Both", scripts: ["hiragana", "katakana"] })
+  both: Object.freeze({ id: "both", name: "Both kana", scripts: ["hiragana", "katakana"] }),
+  // Kanji are read one at a time rather than as words.
+  kanji: Object.freeze({ id: "kanji", name: "Kanji", scripts: ["kanji"], singleKanji: true })
 });
 
 export function combineSelections(storages, source) {
@@ -21,6 +25,21 @@ export function countReadableWords(words, selection, learningOnly) {
   return filterWords(words, selection).filter(
     (entry) => !learningOnly || getLearningCount(entry.word, selection) > 0
   ).length;
+}
+
+export function kanjiAnswers(item) {
+  return [...item.on, ...item.kun].flatMap((reading) => reading.romaji);
+}
+
+// Any on or kun reading is correct. Several readings can be given at once,
+// separated by commas or slashes (kane/kin); then each one must be right.
+export function isCorrectKanjiReading(answer, item) {
+  const accepted = new Set(kanjiAnswers(item).map(normalizeRomaji));
+  const parts = answer
+    .split(/[,/、;]/)
+    .map(normalizeRomaji)
+    .filter((part) => part.length > 0);
+  return parts.length > 0 && parts.every((part) => accepted.has(part));
 }
 
 export function createReadingMode({ storages, preferences, setHeader, setModeTabsVisible }) {
@@ -54,7 +73,7 @@ export function createReadingMode({ storages, preferences, setHeader, setModeTab
   async function getWords(source) {
     if (!wordsBySource[source.id]) {
       const lists = await Promise.all(
-        source.scripts.map((scriptId) => loadScriptWords(SCRIPTS[scriptId]))
+        source.scripts.map((scriptId) => loadPracticeItems(SCRIPTS[scriptId]))
       );
       wordsBySource[source.id] = lists.flat();
     }
@@ -83,14 +102,18 @@ export function createReadingMode({ storages, preferences, setHeader, setModeTab
 
     const selection = combineSelections(storages, source);
     const count = countReadableWords(words, selection, learningOnly);
-    setupStatus.textContent = strings.reading.matchingWords(count);
+    setupStatus.textContent = source.singleKanji
+      ? strings.reading.matchingKanji(count)
+      : strings.reading.matchingWords(count);
     startButton.disabled = count === 0;
     if (count > 0) {
       setupMessage.textContent = strings.reading.ready;
     } else if (learningOnly && !Object.values(selection).includes(CHARACTER_STATES.learning)) {
       setupMessage.textContent = strings.practiceMode.noLearningCharacters;
     } else {
-      setupMessage.textContent = strings.reading.noWords(source.name);
+      setupMessage.textContent = strings.reading.noWords(
+        source.scripts.map((scriptId) => SCRIPTS[scriptId].name)
+      );
     }
   }
 
@@ -146,7 +169,10 @@ export function createReadingMode({ storages, preferences, setHeader, setModeTab
     setupScreen.hidden = true;
     practiceScreen.hidden = false;
     setModeTabsVisible(false);
-    setHeader(strings.reading.practiceTitle, strings.reading.practiceIntro);
+    setHeader(
+      source.singleKanji ? strings.reading.kanjiPracticeTitle : strings.reading.practiceTitle,
+      source.singleKanji ? strings.reading.kanjiPracticeIntro : strings.reading.practiceIntro
+    );
     showWord();
   }
 
@@ -158,7 +184,9 @@ export function createReadingMode({ storages, preferences, setHeader, setModeTab
       return;
     }
     answered = true;
-    const correct = isCorrectReading(answer, currentWord.romaji);
+    const correct = currentWord.on
+      ? isCorrectKanjiReading(answer, currentWord)
+      : isCorrectReading(answer, currentWord.romaji, currentWord.alternatives);
     schedulers[activeSource().id].record(currentWord, correct);
     session.total += 1;
     if (correct) session.correct += 1;
@@ -166,9 +194,19 @@ export function createReadingMode({ storages, preferences, setHeader, setModeTab
     const heading = document.createElement("p");
     heading.className = "read-feedback-heading";
     heading.textContent = correct ? strings.reading.correct : strings.reading.incorrect;
-    const reading = document.createElement("p");
-    reading.textContent = strings.reading.answer(currentWord.romaji, currentWord.meaning);
-    feedback.replaceChildren(heading, reading);
+    const details = (currentWord.on
+      ? [
+          strings.reading.kanjiReadings("On", currentWord.on),
+          strings.reading.kanjiReadings("Kun", currentWord.kun),
+          strings.reading.kanjiMeaning(currentWord.meaning)
+        ].filter(Boolean)
+      : [strings.reading.answer(currentWord)]
+    ).map((text) => {
+      const line = document.createElement("p");
+      line.textContent = text;
+      return line;
+    });
+    feedback.replaceChildren(heading, ...details);
     if (!correct) {
       const yours = document.createElement("p");
       yours.className = "read-feedback-yours";

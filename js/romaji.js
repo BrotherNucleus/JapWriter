@@ -28,7 +28,13 @@ export function normalizeRomaji(text) {
     .replace(/ou/g, "oo");
 }
 
-export function isCorrectReading(answer, expectedRomaji) {
+// Some words have more than one accepted reading, such as 日本 (nihon or nippon).
+export function isCorrectReading(answer, expectedRomaji, alternatives = []) {
   const normalized = normalizeRomaji(answer);
-  return normalized.length > 0 && normalized === normalizeRomaji(expectedRomaji);
+  return (
+    normalized.length > 0 &&
+    [expectedRomaji, ...alternatives].some(
+      (romaji) => normalized === normalizeRomaji(romaji)
+    )
+  );
 }

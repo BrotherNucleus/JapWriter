@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Practice writing Japanese characters by hand.">
     <title>Japanese Writing Practice</title>
-    <link rel="stylesheet" href="./css/styles.css?v=reading-1">
+    <link rel="stylesheet" href="./css/styles.css?v=kanji-4">
   </head>
   <body>
     <main class="app-shell">
@@ -27,6 +27,7 @@
         <div id="script-tabs" class="script-tabs" role="tablist" aria-label="Writing system">
           <button type="button" role="tab" data-script="hiragana" aria-selected="true">Hiragana</button>
           <button type="button" role="tab" data-script="katakana" aria-selected="false" tabindex="-1">Katakana</button>
+          <button type="button" role="tab" data-script="kanji" aria-selected="false" tabindex="-1">Kanji</button>
         </div>
 
         <div class="section-heading">
@@ -106,7 +107,8 @@
           <legend>Read words written in</legend>
           <label><input type="radio" name="read-source" value="hiragana"><span>Hiragana</span></label>
           <label><input type="radio" name="read-source" value="katakana"><span>Katakana</span></label>
-          <label><input type="radio" name="read-source" value="both"><span>Both</span></label>
+          <label><input type="radio" name="read-source" value="both"><span>Both kana</span></label>
+          <label><input type="radio" name="read-source" value="kanji"><span>Kanji</span></label>
         </fieldset>
         <p class="read-setup-note">
           Words use only the characters you marked as known or learning in Write mode.
@@ -160,17 +162,17 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/canvas.js": "./js/canvas.js?v=reading-1",
-          "./js/reading.js": "./js/reading.js?v=reading-1",
-          "./js/romaji.js": "./js/romaji.js?v=reading-1",
-          "./js/characters.js": "./js/characters.js?v=reading-1",
-          "./js/scheduler.js": "./js/scheduler.js?v=reading-1",
-          "./js/storage.js": "./js/storage.js?v=reading-1",
-          "./js/strings.js": "./js/strings.js?v=reading-1",
-          "./js/words.js": "./js/words.js?v=reading-1"
+          "./js/canvas.js": "./js/canvas.js?v=kanji-4",
+          "./js/reading.js": "./js/reading.js?v=kanji-4",
+          "./js/romaji.js": "./js/romaji.js?v=kanji-4",
+          "./js/characters.js": "./js/characters.js?v=kanji-4",
+          "./js/scheduler.js": "./js/scheduler.js?v=kanji-4",
+          "./js/storage.js": "./js/storage.js?v=kanji-4",
+          "./js/strings.js": "./js/strings.js?v=kanji-4",
+          "./js/words.js": "./js/words.js?v=kanji-4"
         }
       }
     </script>
-    <script type="module" src="./js/main.js?v=reading-1"></script>
+    <script type="module" src="./js/main.js?v=kanji-4"></script>
   </body>
 </html>

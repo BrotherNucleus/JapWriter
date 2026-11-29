@@ -1,5 +1,8 @@
 import { CHARACTER_STATES } from "./characters.js";
 
+// A word matches when every character the selection tracks is selected.
+// Characters the selection does not track, such as the kana written with
+// kanji (食べる), are always allowed.
 export function filterWords(words, selection) {
   const selected = new Set(
     Object.entries(selection)
@@ -7,7 +10,9 @@ export function filterWords(words, selection) {
       .map(([character]) => character)
   );
   return words.filter((entry) =>
-    [...entry.word].every((character) => selected.has(character))
+    [...entry.word].every(
+      (character) => !(character in selection) || selected.has(character)
+    )
   );
 }
 
@@ -35,6 +40,32 @@ export function loadScriptWords(script) {
     scriptWordCache.set(script.id, request);
   }
   return scriptWordCache.get(script.id);
+}
+
+// Turn an entry of data/kanji-readings.json into a practice item. Each kanji is
+// its own "word", so the scheduler and learning-only mode work unchanged.
+export function toKanjiItem({ kanji, meaning, on, kun }) {
+  return { word: kanji, meaning, on, kun };
+}
+
+const practiceItemCache = new Map();
+
+// What a script is practised with: single kanji with their readings for the
+// kanji script, words for the kana scripts. Shared by writing and reading.
+export function loadPracticeItems(script) {
+  if (!script.singleCharacters) {
+    return loadScriptWords(script);
+  }
+  if (!practiceItemCache.has(script.id)) {
+    const request = loadWords(script.readingsUrl)
+      .then((entries) => entries.map(toKanjiItem))
+      .catch((error) => {
+        practiceItemCache.delete(script.id);
+        throw error;
+      });
+    practiceItemCache.set(script.id, request);
+  }
+  return practiceItemCache.get(script.id);
 }
 
 export function getLearningCount(word, selection) {

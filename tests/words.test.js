@@ -14,6 +14,20 @@ const words = [
   { word: "かお", meaning: "face", romaji: "kao" }
 ];
 
+test("kana written with kanji do not need to be selected", () => {
+  const kanjiWords = [{ word: "食べる" }, { word: "見る" }, { word: "日本" }];
+  const selection = {
+    食: CHARACTER_STATES.learning,
+    見: CHARACTER_STATES.unselected,
+    日: CHARACTER_STATES.known,
+    本: CHARACTER_STATES.unselected
+  };
+  assert.deepEqual(
+    filterWords(kanjiWords, selection).map((entry) => entry.word),
+    ["食べる"]
+  );
+});
+
 test("word filtering includes only words made from selected characters", () => {
   const selection = {
     あ: CHARACTER_STATES.known,

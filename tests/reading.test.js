@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CHARACTER_STATES, SCRIPTS } from "../js/characters.js";
-import { combineSelections, countReadableWords, READ_SOURCES } from "../js/reading.js";
+import { ALL_KANJI } from "../js/characters.js";
+import {
+  combineSelections,
+  countReadableWords,
+  isCorrectKanjiReading,
+  READ_SOURCES,
+  toKanjiItem
+} from "../js/reading.js";
 import { isCorrectReading, normalizeRomaji } from "../js/romaji.js";
 import { createMemoryStorage } from "../js/storage.js";
 
@@ -21,6 +28,20 @@ test("readings match regardless of spacing, case and long-vowel spelling", () =>
   assert.ok(isCorrectReading("tukue", "tsukue"));
   assert.ok(isCorrectReading("sita", "shita"));
   assert.ok(isCorrectReading("tizu", "chizu"));
+});
+
+test("words with more than one reading accept each of them", () => {
+  assert.ok(isCorrectReading("nihon", "nihon", ["nippon"]));
+  assert.ok(isCorrectReading("nippon", "nihon", ["nippon"]));
+  assert.ok(!isCorrectReading("nipon", "nihon", ["nippon"]));
+});
+
+test("kana words store their reading as the word itself", () => {
+  for (const script of [SCRIPTS.hiragana, SCRIPTS.katakana]) {
+    const url = new URL(script.wordsUrl, new URL("../", import.meta.url));
+    const words = JSON.parse(readFileSync(url, "utf8"));
+    assert.deepEqual(words.filter((entry) => entry.reading !== entry.word), []);
+  }
 });
 
 test("wrong or empty readings are rejected", () => {
@@ -77,25 +98,107 @@ const KANA_ROMAJI = Object.fromEntries(
     })
 );
 
-function kanaToRomaji(word) {
+const SMALL_VOWELS = { ゃ: "a", ゅ: "u", ょ: "o" };
+
+function kanaToRomaji(kana) {
   let romaji = "";
-  for (const character of word) {
+  let doubleNext = false;
+  // Katakana small kana are not in the table, so read on readings as hiragana.
+  const characters = [...kana.replace(/[ァ-ヶ]/g, (character) =>
+    String.fromCodePoint(character.codePointAt(0) - 0x60)
+  )];
+  for (let index = 0; index < characters.length; index += 1) {
+    const character = characters[index];
     if (character === "ー") {
       romaji += romaji.at(-1);
-    } else {
-      romaji += KANA_ROMAJI[character];
+      continue;
     }
+    if (character === "っ") {
+      doubleNext = true;
+      continue;
+    }
+    let syllable = KANA_ROMAJI[character];
+    const small = SMALL_VOWELS[characters[index + 1]];
+    if (small) {
+      // きゃ is kya, but しゃ, ちゃ and じゃ are sha, cha and ja.
+      syllable = /^(sh|ch|j)/.test(syllable)
+        ? syllable.replace(/i$/, small)
+        : syllable.replace(/i$/, `y${small}`);
+      index += 1;
+    }
+    if (doubleNext) {
+      romaji += syllable.startsWith("ch") ? "t" : syllable[0];
+      doubleNext = false;
+    }
+    romaji += syllable;
   }
   return romaji;
 }
+
+test("kana conversion used by the word list check handles small kana", () => {
+  assert.equal(kanaToRomaji("がっこう"), "gakkou");
+  assert.equal(kanaToRomaji("しゅっこく"), "shukkoku");
+  assert.equal(kanaToRomaji("ろっぴゃく"), "roppyaku");
+  assert.equal(kanaToRomaji("ちょうじょ"), "choujo");
+});
 
 for (const script of Object.values(SCRIPTS)) {
   test(`${script.id} word list romaji matches the kana`, () => {
     const url = new URL(script.wordsUrl, new URL("../", import.meta.url));
     const words = JSON.parse(readFileSync(url, "utf8"));
     const mismatches = words
-      .filter((entry) => normalizeRomaji(kanaToRomaji(entry.word)) !== normalizeRomaji(entry.romaji))
-      .map((entry) => `${entry.word}: ${entry.romaji} (expected ${kanaToRomaji(entry.word)})`);
+      .filter((entry) => normalizeRomaji(kanaToRomaji(entry.reading)) !== normalizeRomaji(entry.romaji))
+      .map((entry) => `${entry.word}: ${entry.romaji} (expected ${kanaToRomaji(entry.reading)})`);
     assert.deepEqual(mismatches, []);
   });
 }
+
+const kanjiReadings = JSON.parse(
+  readFileSync(new URL("../data/kanji-readings.json", import.meta.url), "utf8")
+);
+
+test("every N5 kanji has readings, listed once", () => {
+  assert.deepEqual(kanjiReadings.map((entry) => entry.kanji), [...ALL_KANJI]);
+  for (const entry of kanjiReadings) {
+    assert.ok(entry.on.length + entry.kun.length > 0, `${entry.kanji} has no readings`);
+    assert.equal(typeof entry.meaning, "string");
+  }
+});
+
+test("kanji reading romaji matches the kana", () => {
+  const mismatches = [];
+  for (const entry of kanjiReadings) {
+    for (const reading of [...entry.on, ...entry.kun]) {
+      const [stem, okurigana = ""] = reading.kana.split(".");
+      const expected = okurigana ? [stem, stem + okurigana] : [stem];
+      const actual = expected.map(kanaToRomaji);
+      if (actual.join() !== reading.romaji.join()) {
+        mismatches.push(`${entry.kanji} ${reading.kana}: ${reading.romaji} (expected ${actual})`);
+      }
+    }
+  }
+  assert.deepEqual(mismatches, []);
+});
+
+test("a kanji accepts any of its readings, alone or several at once", () => {
+  const gold = toKanjiItem(kanjiReadings.find((entry) => entry.kanji === "金"));
+  const eat = toKanjiItem(kanjiReadings.find((entry) => entry.kanji === "食"));
+  assert.ok(isCorrectKanjiReading("kane", gold));
+  assert.ok(isCorrectKanjiReading("KIN", gold));
+  assert.ok(isCorrectKanjiReading("kane/kin", gold));
+  assert.ok(isCorrectKanjiReading("kin, kane", gold));
+  assert.ok(isCorrectKanjiReading("taberu", eat));
+  assert.ok(isCorrectKanjiReading("shoku", eat));
+  assert.ok(!isCorrectKanjiReading("kane/shoku", gold));
+  assert.ok(!isCorrectKanjiReading("gin", gold));
+  assert.ok(!isCorrectKanjiReading(" / ", gold));
+});
+
+test("kanji read in reading mode count one by one", () => {
+  const items = kanjiReadings.map(toKanjiItem);
+  const selection = createMemoryStorage(SCRIPTS.kanji).getSelection();
+  selection["金"] = CHARACTER_STATES.known;
+  selection["食"] = CHARACTER_STATES.learning;
+  assert.equal(countReadableWords(items, selection, false), 2);
+  assert.equal(countReadableWords(items, selection, true), 1);
+});

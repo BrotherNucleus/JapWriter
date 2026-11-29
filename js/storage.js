@@ -7,7 +7,7 @@ export const MODE_STORAGE_KEY = "japwriter.mode";
 export const READ_SOURCE_STORAGE_KEY = "japwriter.readSource";
 
 const MODES = Object.freeze(["write", "read"]);
-const READ_SOURCE_IDS = Object.freeze(["hiragana", "katakana", "both"]);
+const READ_SOURCE_IDS = Object.freeze(["hiragana", "katakana", "both", "kanji"]);
 
 function createEmptySelection(script) {
   return Object.fromEntries(

@@ -146,7 +146,7 @@ test("preferences save learning-only mode and the active script", () => {
   const restored = createPreferences(browserStorage);
   assert.equal(restored.getLearningOnly(), true);
   assert.equal(restored.getActiveScript(), "katakana");
-  assert.throws(() => preferences.setActiveScript("kanji"), /Unknown script/);
+  assert.throws(() => preferences.setActiveScript("hanzi"), /Unknown script/);
 });
 
 test("katakana selection is stored separately from hiragana", () => {

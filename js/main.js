@@ -4,7 +4,7 @@ import { createLocalStorage, createPreferences } from "./storage.js";
 import { createReadingMode } from "./reading.js";
 import { createScheduler } from "./scheduler.js";
 import { strings } from "./strings.js";
-import { loadScriptWords } from "./words.js";
+import { loadPracticeItems } from "./words.js";
 
 const MINIMUM_SELECTION = 3;
 const preferences = createPreferences();
@@ -19,6 +19,7 @@ const setupScreen = document.querySelector("#setup-screen");
 const practiceScreen = document.querySelector("#practice-screen");
 const pageTitle = document.querySelector("#page-title");
 const pageIntro = document.querySelector("#page-intro");
+const practiceTitle = document.querySelector("#practice-title");
 const characterGroups = document.querySelector("#character-groups");
 const selectionStatus = document.querySelector("#selection-status");
 const setupMessage = document.querySelector("#setup-message");
@@ -98,6 +99,7 @@ function createCharacterButton(character, state) {
   button.type = "button";
   button.className = "character-button";
   button.dataset.character = character;
+  button.lang = "ja";
   button.dataset.state = state;
   button.setAttribute("aria-label", `${character}: ${strings.states[state]}`);
   button.title = `${character}: ${strings.states[state]}`;
@@ -177,11 +179,24 @@ function createPrompt() {
   const meaning = document.createElement("p");
   meaning.className = "prompt-meaning";
   meaning.textContent = currentWord.meaning;
+  promptArea.append(meaning);
+  // A single kanji is prompted with its meaning and its on and kun readings.
+  if (currentWord.on) {
+    for (const [label, readings] of [["On", currentWord.on], ["Kun", currentWord.kun]]) {
+      const text = strings.reading.kanjiReadings(label, readings);
+      if (!text) continue;
+      const line = document.createElement("p");
+      line.className = "prompt-reading";
+      line.textContent = text;
+      promptArea.append(line);
+    }
+    return;
+  }
   const reading = document.createElement("p");
   reading.className = "prompt-reading";
   reading.textContent = currentWord.romaji;
   reading.setAttribute("aria-label", `Romaji: ${currentWord.romaji}`);
-  promptArea.append(meaning, reading);
+  promptArea.append(reading);
 }
 
 function renderCharacterCanvases() {
@@ -189,7 +204,9 @@ function renderCharacterCanvases() {
   writingSurface.style.setProperty("--word-length", String([...currentWord.word].length));
   practiceCanvas.setAttribute(
     "aria-label",
-    `Write the complete word, ${[...currentWord.word].length} characters`
+    currentWord.on
+      ? "Write the kanji"
+      : `Write the complete word, ${[...currentWord.word].length} characters`
   );
   canvasController = createDrawingCanvas(practiceCanvas, {
     onChange: updatePracticeControls
@@ -200,7 +217,9 @@ function renderCharacterCanvases() {
 
 function updatePracticeControls() {
   submitButton.disabled = !(canvasController?.hasStrokes() ?? false);
-  practiceStatus.textContent = `Write all ${[...currentWord.word].length} characters in order.`;
+  practiceStatus.textContent = currentWord.on
+    ? "Write the kanji."
+    : `Write all ${[...currentWord.word].length} characters in order.`;
 }
 
 function startWord() {
@@ -217,8 +236,10 @@ function startWord() {
   practiceScreen.hidden = false;
   setModeTabsVisible(false);
   pageTitle.textContent = "Practice Japanese writing";
-  pageIntro.textContent =
-    "Write each character in order. The Japanese word stays hidden until you submit.";
+  pageIntro.textContent = currentWord.on
+    ? "Write the kanji for the meaning and readings shown. It stays hidden until you submit."
+    : "Write each character in order. The Japanese word stays hidden until you submit.";
+  practiceTitle.textContent = currentWord.on ? "Write the kanji" : "Write the word";
   feedbackArea.hidden = true;
   submitButton.hidden = false;
   nextWordButton.hidden = true;
@@ -231,7 +252,9 @@ function showFeedback() {
   const list = document.createElement("div");
   list.className = "feedback-list";
   const heading = document.createElement("h3");
-  heading.textContent = `Correct word: ${currentWord.word}`;
+  heading.textContent = currentWord.on
+    ? `Correct kanji: ${currentWord.word} (${currentWord.meaning})`
+    : `Correct word: ${currentWord.word}`;
   list.append(heading);
   [...currentWord.word].forEach((character, index) => {
     const item = document.createElement("div");
@@ -305,7 +328,7 @@ startButton.addEventListener("click", async () => {
   if (!schedulers[activeScriptId]) {
     setupMessage.textContent = "Loading word list...";
     try {
-      const words = await loadScriptWords(activeScript());
+      const words = await loadPracticeItems(activeScript());
       schedulers[activeScriptId] = createScheduler(words);
     } catch (error) {
       setupMessage.textContent = error.message;

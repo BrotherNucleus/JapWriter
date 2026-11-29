@@ -1,7 +1,7 @@
 # Japanese Writing Practice
 
 A static web app for practicing handwritten Japanese characters. The first
-version covers hiragana and katakana. Character selections are saved in the browser
+version covers hiragana, katakana and the JLPT N5 kanji. Character selections are saved in the browser
 using `localStorage`; word review history remains in memory.
 
 ## Run locally
@@ -68,15 +68,31 @@ selectable character, and romaji writes it by doubling the vowel (コーヒー i
 *koohii*). Every katakana character appears in at least three words except
 ヲ, ヂ and ヅ, which can be selected but are not used in katakana words.
 
-No external dataset is used for either word list, so there is no third-party
+The **Kanji** tab covers the 80 kanji of JLPT N5, grouped by topic, with its
+own selection. Kanji are practised one at a time: the prompt shows a kanji's
+meaning and its on and kun readings (from `data/kanji-readings.json`), you
+write the kanji, and then mark it yourself.
+
+`data/words-kanji.json` holds 254 words written with N5 kanji, kept for a later
+word mode; practice does not use it yet. In it, kana written with kanji (食べる)
+never need to be selected, every kanji appears in at least three words, and
+words with more than one common reading list the others under `alternatives`
+(日本 is *nihon* or *nippon*). Tests check this list like the others.
+
+No external dataset is used for any word list, so there is no third-party
 word-list license to record.
 
 ## Reading practice
 
 Switch from **Write** to **Read** at the top of the page to practise reading.
-Choose Hiragana, Katakana or Both; the app shows a word in kana and you type its
-reading in romaji. Words come from the characters marked known or learning in
-Write mode (Both combines the two selections), and the learning-only switch
+Choose Hiragana, Katakana, Both kana or Kanji; the app shows a word and you type
+its reading in romaji. Kanji are read one at a time instead of as words: any
+on or kun reading from `data/kanji-readings.json` is accepted (金 is *kin*,
+*kon*, *kane* or *kana*), and several can be given at once separated by commas
+or slashes (*kane/kin*), in which case each must be right. Kun readings with
+okurigana accept the kanji's part alone or the whole word (食 accepts *ta* and
+*taberu*). Words come from the characters marked known or learning
+in Write mode (Both kana combines the hiragana and katakana selections), and the learning-only switch
 applies here too. Answers are checked automatically and accept common
 spellings: long vowels as doubled vowels, *ou* or macrons (*koohii*, *kouhii*,
 *kōhī*), を as *o* or *wo*, ぢ/づ as *ji*/*zu* or *di*/*du*, *m* before b/p

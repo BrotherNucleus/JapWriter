@@ -54,6 +54,23 @@ export const ALL_KATAKANA = Object.freeze(
   KATAKANA_ROWS.flatMap((row) => row.characters)
 );
 
+// The kanji of JLPT N5, grouped by topic.
+export const KANJI_ROWS = Object.freeze([
+  { label: "Numbers", characters: ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"] },
+  { label: "Large numbers and money", characters: ["百", "千", "万", "円"] },
+  { label: "Days of the week", characters: ["日", "月", "火", "水", "木", "金", "土"] },
+  { label: "Time", characters: ["年", "時", "分", "間", "午", "前", "後", "今", "半", "毎"] },
+  { label: "People", characters: ["人", "男", "女", "子", "父", "母", "友", "名"] },
+  { label: "Directions and position", characters: ["上", "下", "中", "外", "右", "左", "東", "西", "南", "北"] },
+  { label: "Describing things", characters: ["大", "小", "長", "高", "白"] },
+  { label: "Nature", characters: ["山", "川", "天", "気", "雨"] },
+  { label: "School", characters: ["学", "校", "生", "先", "本", "語"] },
+  { label: "Actions", characters: ["行", "来", "出", "入", "見", "聞", "食", "読", "書", "話", "休"] },
+  { label: "Other", characters: ["国", "電", "車", "何"] }
+]);
+
+export const ALL_KANJI = Object.freeze(KANJI_ROWS.flatMap((row) => row.characters));
+
 export const SCRIPTS = Object.freeze({
   hiragana: Object.freeze({
     id: "hiragana",
@@ -72,5 +89,21 @@ export const SCRIPTS = Object.freeze({
     retiredCharacters: Object.freeze([]),
     storageKey: "japwriter.katakana.selection",
     wordsUrl: "./data/words-katakana.json"
+  }),
+  kanji: Object.freeze({
+    id: "kanji",
+    name: "Kanji",
+    rows: KANJI_ROWS,
+    characters: ALL_KANJI,
+    retiredCharacters: Object.freeze([]),
+    // Kanji are practised one at a time, in both writing and reading, using
+    // their on and kun readings.
+    singleCharacters: true,
+    readingsUrl: "./data/kanji-readings.json",
+    // Kanji words (食べる), kept for a later word mode. Their kana do not need
+    // to be selected. Practice does not use this list yet.
+    kanaInWords: true,
+    storageKey: "japwriter.kanji.selection",
+    wordsUrl: "./data/words-kanji.json"
   })
 });
