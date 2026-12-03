@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Practice writing Japanese characters by hand.">
     <title>Japanese Writing Practice</title>
-    <link rel="stylesheet" href="./css/styles.css?v=kanji-4">
+    <link rel="stylesheet" href="./css/styles.css?v=sentences-1">
   </head>
   <body>
     <main class="app-shell">
@@ -21,6 +21,7 @@
       <div id="mode-tabs" class="mode-tabs" role="tablist" aria-label="Practice mode">
         <button type="button" role="tab" data-mode="write" aria-selected="true">Write</button>
         <button type="button" role="tab" data-mode="read" aria-selected="false" tabindex="-1">Read</button>
+        <button type="button" role="tab" data-mode="sentences" aria-selected="false" tabindex="-1">Sentences</button>
       </div>
 
       <section id="setup-screen" class="card setup-card" aria-labelledby="setup-title">
@@ -43,6 +44,8 @@
           <span><span class="legend-swatch state-learning"></span>Learning</span>
           <span><span class="legend-swatch state-unselected"></span>Not selected</span>
         </div>
+
+        <button id="mark-all-known-button" type="button" class="secondary-button mark-all-button">Mark all as known</button>
 
         <div id="character-groups" class="character-groups"></div>
 
@@ -157,22 +160,100 @@
         <button id="read-next-button" type="button" class="primary-button" hidden>Next word</button>
         <p id="read-session-status" class="status"></p>
       </section>
+
+      <section id="sentence-setup-screen" class="card setup-card" aria-labelledby="sentence-setup-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Setup</p>
+            <h2 id="sentence-setup-title">Sentence setup</h2>
+          </div>
+          <p id="sentence-setup-status" class="status" role="status"></p>
+        </div>
+
+        <fieldset id="sentence-exercise-choice" class="segmented-choice">
+          <legend>Exercise</legend>
+          <label><input type="radio" name="sentence-exercise" value="read"><span>Read</span></label>
+          <label><input type="radio" name="sentence-exercise" value="write"><span>Write</span></label>
+        </fieldset>
+        <p class="read-setup-note">
+          Words whose kanji you have not marked are shown in kana.
+        </p>
+
+        <div class="setup-footer">
+          <p id="sentence-setup-message" class="status" role="status"></p>
+          <div class="setup-actions">
+            <label class="mode-switch" for="sentence-learning-only-toggle">
+              <input id="sentence-learning-only-toggle" type="checkbox" role="switch">
+              <span class="mode-switch-track" aria-hidden="true"></span>
+              <span>Only sentences with learning kanji</span>
+            </label>
+            <button id="sentence-start-button" type="button" class="primary-button" disabled>Start sentences</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="sentence-practice-screen" class="card practice-card" aria-labelledby="sentence-practice-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Sentences</p>
+            <h2 id="sentence-practice-title">Read the sentence</h2>
+          </div>
+          <button id="sentence-back-button" class="secondary-button" type="button">Change settings</button>
+        </div>
+
+        <div id="sentence-prompt"></div>
+
+        <form id="sentence-form" class="read-form" autocomplete="off">
+          <label for="sentence-answer" class="visually-hidden">Reading in romaji</label>
+          <input
+            id="sentence-answer"
+            class="read-answer"
+            type="text"
+            inputmode="latin"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="Type the reading in romaji"
+          >
+          <button id="sentence-check-button" type="submit" class="primary-button">Check</button>
+        </form>
+
+        <div id="sentence-write-area" class="sentence-write-area" hidden>
+          <div id="sentence-surface" class="sentence-surface">
+            <canvas id="sentence-canvas" class="practice-canvas"></canvas>
+          </div>
+          <div class="sentence-actions">
+            <button id="sentence-undo-button" type="button" class="secondary-button">Undo</button>
+            <button id="sentence-clear-button" type="button" class="secondary-button">Clear</button>
+            <button id="sentence-submit-button" type="button" class="primary-button">Submit sentence</button>
+          </div>
+        </div>
+
+        <div id="sentence-feedback" class="read-feedback" role="status" hidden></div>
+        <div id="sentence-marking" class="sentence-actions" hidden>
+          <button type="button" class="primary-button" data-result="correct">Right</button>
+          <button type="button" class="secondary-button" data-result="incorrect">Wrong</button>
+        </div>
+        <button id="sentence-next-button" type="button" class="primary-button" hidden>Next sentence</button>
+        <p id="sentence-session-status" class="status"></p>
+      </section>
     </main>
     <!-- Version every module so a deploy never mixes fresh and cached files. -->
     <script type="importmap">
       {
         "imports": {
-          "./js/canvas.js": "./js/canvas.js?v=kanji-4",
-          "./js/reading.js": "./js/reading.js?v=kanji-4",
-          "./js/romaji.js": "./js/romaji.js?v=kanji-4",
-          "./js/characters.js": "./js/characters.js?v=kanji-4",
-          "./js/scheduler.js": "./js/scheduler.js?v=kanji-4",
-          "./js/storage.js": "./js/storage.js?v=kanji-4",
-          "./js/strings.js": "./js/strings.js?v=kanji-4",
-          "./js/words.js": "./js/words.js?v=kanji-4"
+          "./js/canvas.js": "./js/canvas.js?v=sentences-1",
+          "./js/reading.js": "./js/reading.js?v=sentences-1",
+          "./js/sentences.js": "./js/sentences.js?v=sentences-1",
+          "./js/romaji.js": "./js/romaji.js?v=sentences-1",
+          "./js/characters.js": "./js/characters.js?v=sentences-1",
+          "./js/scheduler.js": "./js/scheduler.js?v=sentences-1",
+          "./js/storage.js": "./js/storage.js?v=sentences-1",
+          "./js/strings.js": "./js/strings.js?v=sentences-1",
+          "./js/words.js": "./js/words.js?v=sentences-1"
         }
       }
     </script>
-    <script type="module" src="./js/main.js?v=kanji-4"></script>
+    <script type="module" src="./js/main.js?v=sentences-1"></script>
   </body>
 </html>

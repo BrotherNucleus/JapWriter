@@ -15,7 +15,7 @@ export function normalizeRomaji(text) {
     .normalize("NFC")
     .toLowerCase()
     .replace(/[āâīîūûēêōô]/g, (vowel) => MACRONS[vowel])
-    .replace(/[\s'’\-.]/g, "")
+    .replace(/[\s'’\-.,!?。、！？]/g, "")
     .replace(/m(?=[bp])/g, "n")
     .replace(/si/g, "shi")
     .replace(/ti/g, "chi")

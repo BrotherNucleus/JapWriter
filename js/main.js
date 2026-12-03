@@ -2,6 +2,7 @@ import { CHARACTER_STATES, SCRIPTS } from "./characters.js";
 import { createDrawingCanvas } from "./canvas.js";
 import { createLocalStorage, createPreferences } from "./storage.js";
 import { createReadingMode } from "./reading.js";
+import { createSentenceMode } from "./sentences.js";
 import { createScheduler } from "./scheduler.js";
 import { strings } from "./strings.js";
 import { loadPracticeItems } from "./words.js";
@@ -25,6 +26,7 @@ const selectionStatus = document.querySelector("#selection-status");
 const setupMessage = document.querySelector("#setup-message");
 const downloadSelectionButton = document.querySelector("#download-selection-button");
 const selectionFileInput = document.querySelector("#selection-file-input");
+const markAllKnownButton = document.querySelector("#mark-all-known-button");
 const startButton = document.querySelector("#start-button");
 const learningOnlyToggle = document.querySelector("#learning-only-toggle");
 const learningOnlyLabel = document.querySelector("#learning-only-label");
@@ -76,14 +78,24 @@ const reading = createReadingMode({
   setModeTabsVisible
 });
 
+const sentences = createSentenceMode({
+  storages,
+  preferences,
+  setHeader,
+  setModeTabsVisible
+});
+
 function showMode() {
   renderTabs(modeTabs, "mode", activeMode);
+  setupScreen.hidden = true;
+  practiceScreen.hidden = true;
+  reading.hide();
+  sentences.hide();
   if (activeMode === "read") {
-    setupScreen.hidden = true;
-    practiceScreen.hidden = true;
     reading.showSetup();
+  } else if (activeMode === "sentences") {
+    sentences.showSetup();
   } else {
-    reading.hide();
     showSetup();
   }
 }
@@ -293,6 +305,14 @@ characterGroups.addEventListener("click", (event) => {
   renderSetup();
 });
 
+markAllKnownButton.addEventListener("click", () => {
+  activeStorage().setCharactersState(
+    activeScript().characters,
+    CHARACTER_STATES.known
+  );
+  renderSetup();
+});
+
 if (downloadSelectionButton) {
   downloadSelectionButton.addEventListener("click", () => {
     const file = new Blob([activeStorage().exportSelection()], {
@@ -403,6 +423,7 @@ for (const tabList of [scriptTabs, modeTabs]) {
 
 backButton.addEventListener("click", showSetup);
 
+markAllKnownButton.textContent = strings.selection.allKnown;
 learningOnlyLabel.textContent = strings.practiceMode.learningOnly;
 
 showMode();

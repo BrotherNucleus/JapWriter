@@ -4,9 +4,11 @@ export const SELECTION_STORAGE_KEY = SCRIPTS.hiragana.storageKey;
 export const LEARNING_ONLY_STORAGE_KEY = "japwriter.learningOnly";
 export const ACTIVE_SCRIPT_STORAGE_KEY = "japwriter.activeScript";
 export const MODE_STORAGE_KEY = "japwriter.mode";
+export const SENTENCE_EXERCISE_STORAGE_KEY = "japwriter.sentenceExercise";
 export const READ_SOURCE_STORAGE_KEY = "japwriter.readSource";
 
-const MODES = Object.freeze(["write", "read"]);
+const MODES = Object.freeze(["write", "read", "sentences"]);
+const SENTENCE_EXERCISES = Object.freeze(["read", "write"]);
 const READ_SOURCE_IDS = Object.freeze(["hiragana", "katakana", "both", "kanji"]);
 
 function createEmptySelection(script) {
@@ -172,6 +174,16 @@ export function createPreferences(storage = globalThis.localStorage) {
         throw new Error(`Unknown mode: ${mode}`);
       }
       save(MODE_STORAGE_KEY, mode);
+    },
+    getSentenceExercise() {
+      const saved = storage.getItem(SENTENCE_EXERCISE_STORAGE_KEY);
+      return SENTENCE_EXERCISES.includes(saved) ? saved : SENTENCE_EXERCISES[0];
+    },
+    setSentenceExercise(exercise) {
+      if (!SENTENCE_EXERCISES.includes(exercise)) {
+        throw new Error(`Unknown sentence exercise: ${exercise}`);
+      }
+      save(SENTENCE_EXERCISE_STORAGE_KEY, exercise);
     },
     getReadSource() {
       const saved = storage.getItem(READ_SOURCE_STORAGE_KEY);

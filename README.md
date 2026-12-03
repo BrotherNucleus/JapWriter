@@ -99,6 +99,18 @@ spellings: long vowels as doubled vowels, *ou* or macrons (*koohii*, *kouhii*,
 (*tempura*), and *si*, *ti*, *tu*, *hu*. Wrong answers come back sooner, as in
 writing practice. A test checks that every word's romaji matches its kana.
 
+## Sentence practice
+
+The **Sentences** tab offers whole sentences (`data/sentences.json`) with a Read
+and a Write exercise. A word appears in kanji when all of its kanji are marked
+in the Kanji tab, and in kana otherwise; kana never need to be selected. When
+any kanji are marked, only sentences using at least one of them are offered;
+with none marked, sentences are in kana. Learning-only practice requires a
+learning kanji. Read checks the romaji of the whole sentence, with particles
+written as they sound (は *wa*, へ *e*, を *o* or *wo*). Write shows the meaning
+and romaji, gives one square per character, and is marked right or wrong by
+you. In the data, `{学校|がっこう}` is a kanji word with its reading.
+
 Selected known and learning characters are restored automatically when the app
 is reopened in the same browser. Clearing that browser's site data resets the
 selection.

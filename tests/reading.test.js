@@ -11,6 +11,7 @@ import {
   toKanjiItem
 } from "../js/reading.js";
 import { isCorrectReading, normalizeRomaji } from "../js/romaji.js";
+import { availableSentences, renderSentence } from "../js/sentences.js";
 import { createMemoryStorage } from "../js/storage.js";
 
 test("readings match regardless of spacing, case and long-vowel spelling", () => {
@@ -201,4 +202,59 @@ test("kanji read in reading mode count one by one", () => {
   selection["食"] = CHARACTER_STATES.learning;
   assert.equal(countReadableWords(items, selection, false), 2);
   assert.equal(countReadableWords(items, selection, true), 1);
+});
+
+const sentences = JSON.parse(
+  readFileSync(new URL("../data/sentences.json", import.meta.url), "utf8")
+);
+
+test("sentence romaji matches its kana, with particles as they sound", () => {
+  const mismatches = sentences.filter((entry) => {
+    const reading = entry.text.replace(/\{[^|}]+\|([^}]+)\}/g, "$1");
+    // は may be ha or wa and へ may be he or e, so try every combination.
+    let spellings = [""];
+    for (const part of reading.split(/([はへ])/)) {
+      const options = { は: ["ha", "wa"], へ: ["he", "e"] }[part] ?? [part ? kanaToRomaji(part) : ""];
+      spellings = spellings.flatMap((start) => options.map((option) => start + option));
+    }
+    return !spellings.some((text) => normalizeRomaji(text) === normalizeRomaji(entry.romaji));
+  });
+  assert.deepEqual(mismatches, []);
+});
+
+test("sentences are unique, short enough and cover every kanji", () => {
+  const kanji = new Set(ALL_KANJI);
+  assert.equal(new Set(sentences.map((entry) => entry.text)).size, sentences.length);
+  const counts = Object.fromEntries(ALL_KANJI.map((character) => [character, 0]));
+  for (const entry of sentences) {
+    const { reading } = renderSentence(entry, {});
+    assert.ok([...reading].length <= 20, entry.text);
+    const marked = [...entry.text.matchAll(/\{([^|}]+)\|/g)].flatMap((match) => [...match[1]]);
+    marked.forEach((character) => {
+      assert.ok(kanji.has(character), entry.text + " " + character);
+      counts[character] += 1;
+    });
+    assert.ok(!/[一-鿿]/.test(reading), entry.text);
+  }
+  const rare = Object.entries(counts).filter(([, count]) => count < 2);
+  assert.deepEqual(rare, []);
+});
+
+test("sentences use selected kanji and kana for the rest", () => {
+  const entry = { text: "{学校|がっこう}へ{行|い}きます" };
+  const empty = createMemoryStorage(SCRIPTS.kanji).getSelection();
+  const { known, learning } = CHARACTER_STATES;
+  assert.equal(renderSentence(entry, empty).word, "がっこうへいきます");
+  assert.equal(renderSentence(entry, { ...empty, 学: known, 行: learning }).word, "がっこうへ行きます");
+  assert.equal(renderSentence(entry, { ...empty, 学: known, 校: known }).word, "学校へいきます");
+
+  assert.equal(availableSentences([entry], empty).length, 1);
+  assert.equal(availableSentences([entry], { ...empty, 山: known }).length, 0);
+  assert.equal(availableSentences([entry], { ...empty, 行: known }, true).length, 0);
+  assert.equal(availableSentences([entry], { ...empty, 行: learning }, true).length, 1);
+});
+
+test("sentence answers ignore spacing and punctuation", () => {
+  assert.ok(isCorrectReading("Ima, nanji desu ka?", "ima nanji desu ka"));
+  assert.ok(!isCorrectReading("gakkou he ikimasu", "gakkou e ikimasu"));
 });
